@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GTA Delivery Zone Checker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface-2: #1c1c26;
+    --border: #2a2a38;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --accent-glow: rgba(99, 102, 241, 0.4);
+    --text: #f5f5f7;
+    --text-dim: #9999a8;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --error: #ef4444;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 20% 0%, rgba(99, 102, 241, 0.15), transparent 50%),
+      radial-gradient(circle at 80% 100%, rgba(168, 85, 247, 0.1), transparent 50%);
+    background-attachment: fixed;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px;
+  }
+
+  header { margin-bottom: 40px; }
+
+  .logo-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .logo-mark {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), #a855f7);
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 6px 12px;
+    background: rgba(99, 102, 241, 0.15);
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent-hover);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: clamp(32px, 4.5vw, 48px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    margin-bottom: 16px;
+  }
+
+  h1 .gradient {
+    background: linear-gradient(135deg, var(--accent-hover), #c084fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    font-size: 17px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.4);
+  }
+
+  @media (max-width: 640px) { .card { padding: 24px; } }
+
+  .field { display: flex; flex-direction: column; gap: 10px; }
+
+  label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .autocomplete-wrap { position: relative; }
+
+  input {
+    width: 100%;
+    padding: 16px 18px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-size: 16px;
+    font-family: inherit;
+    transition: all 0.2s ease;
+  }
+
+  input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-glow);
+  }
+
+  input::placeholder { color: #5a5a6a; }
+
+  .autocomplete-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.6);
+    max-height: 320px;
+    overflow-y: auto;
+    display: none;
+  }
+
+  .autocomplete-list.show { display: block; }
+
+  .autocomplete-item {
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.12s ease;
+  }
+
+  .autocomplete-item:last-child { border-bottom: none; }
+
+  .autocomplete-item:hover,
+  .autocomplete-item.active {
+    background: var(--surface-2);
+  }
+
+  .autocomplete-item .ac-main {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .autocomplete-item .ac-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .autocomplete-status {
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  .hint {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hint .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Result panel */
+  .result {
+    margin-top: 28px;
+    padding: 28px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    display: none;
+  }
+
+  .result.show { display: block; }
+
+  .result.in-gta {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(16, 185, 129, 0.04));
+    border-color: rgba(16, 185, 129, 0.4);
+  }
+
+  .result.out-gta {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(245, 158, 11, 0.04));
+    border-color: rgba(245, 158, 11, 0.4);
+  }
+
+  .result-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .result-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+
+  .in-gta .result-icon { background: rgba(16, 185, 129, 0.2); }
+  .out-gta .result-icon { background: rgba(245, 158, 11, 0.2); }
+
+  .result-status {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  .in-gta .result-status { color: var(--success); }
+  .out-gta .result-status { color: var(--warning); }
+
+  .result-title {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .result-address {
+    padding: 14px 16px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .result-address .lbl {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .result-meta {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 480px) {
+    .result-meta { grid-template-columns: 1fr; }
+  }
+
+  .meta-card {
+    padding: 12px 14px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+  }
+
+  .meta-card .mlbl {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .meta-card .mval {
+    font-size: 15px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="logo-row">
+      <div class="logo-mark">⚡</div>
+      <div class="logo-text">SwiftQuote</div>
+    </div>
+    <div class="badge">Delivery Zone Checker</div>
+    <h1>Check if an address is <span class="gradient">in the GTA.</span></h1>
+    <p class="subtitle">Start typing a Canadian street address. We'll auto-complete it and tell you instantly whether it's inside our GTA service area or outside.</p>
+  </header>
+
+  <div class="card">
+    <div class="field">
+      <label for="streetAddress">Street Address</label>
+      <div class="autocomplete-wrap">
+        <input type="text" id="streetAddress" placeholder="Start typing — e.g. 123 King St W, Toronto" autocomplete="off" />
+        <div class="autocomplete-list" id="addressSuggestions"></div>
+      </div>
+      <div class="hint">
+        <span class="dot"></span>
+        Auto-complete powered by OpenStreetMap. Canadian addresses only.
+      </div>
+    </div>
+
+    <div class="result" id="resultPanel">
+      <div class="result-head">
+        <div class="result-icon" id="resultIcon">✓</div>
+        <div>
+          <div class="result-status" id="resultStatus">—</div>
+          <div class="result-title" id="resultTitle">—</div>
+        </div>
+      </div>
+      <div class="result-address">
+        <div class="lbl">Verified Address</div>
+        <div id="resultAddress">—</div>
+      </div>
+      <div class="result-meta">
+        <div class="meta-card">
+          <div class="mlbl">City</div>
+          <div class="mval" id="resultCity">—</div>
+        </div>
+        <div class="meta-card">
+          <div class="mlbl">Postal Code</div>
+          <div class="mval" id="resultPostal">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // GTA cities — addresses in these cities are inside our service zone
+  const GTA_CITIES = new Set([
+    'york', 'oakville', 'aurora', 'burlington', 'milton', 'richmond hill',
+    'markham', 'toronto', 'uxbridge', 'scarborough', 'pickering', 'vaughan',
+    'king', 'brock', 'newmarket', 'clarington', 'etobicoke', 'north york',
+    'mississauga', 'east york', 'brampton', 'ajax', 'oshawa', 'caledon',
+    'whitby', 'halton hills', 'whitchurch-stouffville', 'east gwillimbury',
+    'georgina', 'scugog'
+  ]);
+
+  const PROVINCE_MAP = {
+    'alberta': 'AB', 'british columbia': 'BC', 'manitoba': 'MB',
+    'new brunswick': 'NB', 'newfoundland and labrador': 'NL', 'nova scotia': 'NS',
+    'northwest territories': 'NT', 'nunavut': 'NU', 'ontario': 'ON',
+    'prince edward island': 'PE', 'quebec': 'QC', 'québec': 'QC',
+    'saskatchewan': 'SK', 'yukon': 'YT'
+  };
+
+  const normalizeCity = (n) => (n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const isInGTA = (city) => GTA_CITIES.has(normalizeCity(city));
+
+  const streetInput = document.getElementById('streetAddress');
+  const suggestionsBox = document.getElementById('addressSuggestions');
+  const resultPanel = document.getElementById('resultPanel');
+
+  let debounceTimer = null;
+  let activeRequest = null;
+  let activeIndex = -1;
+  let suggestions = [];
+  let suppressSearch = false;
+
+  function closeSuggestions() {
+    suggestionsBox.classList.remove('show');
+    suggestionsBox.innerHTML = '';
+    activeIndex = -1;
+    suggestions = [];
+  }
+
+  function parseNominatimItem(item) {
+    const a = item.address || {};
+    const houseNumber = a.house_number || '';
+    const road = a.road || a.pedestrian || a.footway || '';
+    const street = [houseNumber, road].filter(Boolean).join(' ').trim();
+    const city = a.city || a.town || a.village || a.municipality || a.hamlet || a.suburb || '';
+    const provinceFull = (a.state || '').toLowerCase();
+    const province = PROVINCE_MAP[provinceFull] || '';
+    let postalCode = (a.postcode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (postalCode.length === 6) postalCode = postalCode.slice(0, 3) + ' ' + postalCode.slice(3);
+    return { street, city, province, postalCode, displayName: item.display_name };
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function renderSuggestions(items) {
+    if (!items.length) {
+      suggestionsBox.innerHTML = '<div class="autocomplete-status">No matches in Canada. Try a different search.</div>';
+      suggestionsBox.classList.add('show');
+      return;
+    }
+
+    suggestionsBox.innerHTML = items.map((item, i) => {
+      const parts = parseNominatimItem(item);
+      const mainLine = parts.street || item.display_name.split(',')[0];
+      const subLine = [parts.city, parts.province, parts.postalCode].filter(Boolean).join(', ');
+      return `
+        <div class="autocomplete-item" data-index="${i}">
+          <div class="ac-main">${escapeHtml(mainLine)}</div>
+          <div class="ac-sub">${escapeHtml(subLine || item.display_name)}</div>
+        </div>`;
+    }).join('');
+
+    suggestionsBox.classList.add('show');
+
+    suggestionsBox.querySelectorAll('.autocomplete-item').forEach(el => {
+      el.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        selectSuggestion(parseInt(el.dataset.index));
+      });
+      el.addEventListener('mouseenter', () => {
+        suggestionsBox.querySelectorAll('.autocomplete-item').forEach(x => x.classList.remove('active'));
+        el.classList.add('active');
+        activeIndex = parseInt(el.dataset.index);
+      });
+    });
+  }
+
+  function showResult(parts) {
+    const inGTA = isInGTA(parts.city);
+    const cityLabel = parts.city || 'Unknown';
+
+    resultPanel.classList.remove('in-gta', 'out-gta');
+    resultPanel.classList.add('show', inGTA ? 'in-gta' : 'out-gta');
+
+    document.getElementById('resultIcon').textContent = inGTA ? '✓' : '⚠';
+    document.getElementById('resultStatus').textContent = inGTA ? 'In Service Area' : 'Outside Service Area';
+    document.getElementById('resultTitle').textContent = inGTA
+      ? `${cityLabel} is inside the GTA`
+      : `${cityLabel} is outside the GTA`;
+
+    const addressLine = [parts.street, parts.city, parts.province, parts.postalCode]
+      .filter(Boolean).join(', ');
+    document.getElementById('resultAddress').textContent = addressLine || parts.displayName;
+
+    document.getElementById('resultCity').textContent = parts.city || '—';
+    document.getElementById('resultPostal').textContent = parts.postalCode || '—';
+
+    resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function selectSuggestion(idx) {
+    const item = suggestions[idx];
+    if (!item) return;
+    const parts = parseNominatimItem(item);
+
+    suppressSearch = true;
+    streetInput.value = [parts.street, parts.city, parts.province, parts.postalCode]
+      .filter(Boolean).join(', ');
+
+    closeSuggestions();
+    showResult(parts);
+    setTimeout(() => { suppressSearch = false; }, 100);
+  }
+
+  async function fetchAddresses(query) {
+    if (activeRequest) activeRequest.abort();
+    const controller = new AbortController();
+    activeRequest = controller;
+
+    const url = new URL('https://nominatim.openstreetmap.org/search');
+    url.searchParams.set('q', query);
+    url.searchParams.set('format', 'json');
+    url.searchParams.set('addressdetails', '1');
+    url.searchParams.set('countrycodes', 'ca');
+    url.searchParams.set('limit', '7');
+
+    suggestionsBox.innerHTML = '<div class="autocomplete-status"><span class="spinner"></span>Searching addresses…</div>';
+    suggestionsBox.classList.add('show');
+
+    try {
+      const res = await fetch(url.toString(), {
+        signal: controller.signal,
+        headers: { 'Accept-Language': 'en-CA,en' }
+      });
+      if (!res.ok) throw new Error('Search failed');
+      const data = await res.json();
+      suggestions = data;
+      renderSuggestions(data);
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      suggestionsBox.innerHTML = '<div class="autocomplete-status">Search unavailable. Try again.</div>';
+    } finally {
+      activeRequest = null;
+    }
+  }
+
+  streetInput.addEventListener('input', () => {
+    if (suppressSearch) return;
+    const query = streetInput.value.trim();
+    clearTimeout(debounceTimer);
+
+    // Hide result when user starts editing again
+    if (resultPanel.classList.contains('show')) {
+      resultPanel.classList.remove('show');
+    }
+
+    if (query.length < 4) {
+      closeSuggestions();
+      return;
+    }
+
+    debounceTimer = setTimeout(() => fetchAddresses(query), 350);
+  });
+
+  // Keyboard navigation
+  streetInput.addEventListener('keydown', (e) => {
+    if (!suggestionsBox.classList.contains('show') || !suggestions.length) return;
+    const items = suggestionsBox.querySelectorAll('.autocomplete-item');
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeIndex = Math.min(activeIndex + 1, items.length - 1);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeIndex = Math.max(activeIndex - 1, 0);
+    } else if (e.key === 'Enter') {
+      if (activeIndex >= 0) {
+        e.preventDefault();
+        selectSuggestion(activeIndex);
+        return;
+      }
+    } else if (e.key === 'Escape') {
+      closeSuggestions();
+      return;
+    } else {
+      return;
+    }
+
+    items.forEach((el, i) => el.classList.toggle('active', i === activeIndex));
+    if (items[activeIndex]) items[activeIndex].scrollIntoView({ block: 'nearest' });
+  });
+
+  streetInput.addEventListener('blur', () => {
+    setTimeout(closeSuggestions, 150);
+  });
+</script>
+
+</body>
+</html>
