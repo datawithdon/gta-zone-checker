@@ -1,0 +1,13 @@
+# Never publish repo internals as website files (Workers static assets).
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+.dev.vars*
+.env*
+node_modules
+wrangler.jsonc
+wrangler.toml
+README.md
+LICENSE

@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uiuGQF0cxzeXJbT89nVOrvrtGxKOnC6oI/wpX3gt+NY='; style-src 'sha256-TI9lc8pn/sNnD2H/Z8T0XcjX1Dv7ENfbrMTRnUnY4oU='; connect-src https://nominatim.openstreetmap.org; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'" />
+<meta name="referrer" content="strict-origin" />
 <title>GTA Delivery Zone Checker</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -388,6 +390,9 @@
 </div>
 
 <script>
+  // Refuse to run inside a frame (clickjacking). _headers also sends frame-ancestors 'none'.
+  if (window.top !== window.self) { document.documentElement.replaceChildren(); throw new Error('Framing blocked'); }
+
   // GTA cities — addresses in these cities are inside our service zone
   const GTA_CITIES = new Set([
     'york', 'oakville', 'aurora', 'burlington', 'milton', 'richmond hill',
